@@ -14,7 +14,7 @@
 
 **[Enter the Memory Systems Deck](https://trentbest.github.io/TheSingularityWorkshop.Benchmarks.DataWarehouse/)** — explore the DataWarehouse benchmark families through a diegetic instrumentation console.
 
-The experience is a catalog navigator, not live telemetry. Historical findings are explicitly qualified; current performance conclusions require fresh completed benchmark artifacts.
+The experience is a catalog navigator, not live telemetry. The latest completed run is documented with source/harness provenance and explicit limitations; performance conclusions remain workload-specific.
 **The performance laboratory for the Workshop's low-level DataWarehouse.**
 
 ## 00 Identity
@@ -117,9 +117,17 @@ The access suite uses 65,536 pre-created records and cycles through them sequent
 
 ## Latest measured findings
 
-[DataWarehouse Benchmark Findings — run 42186813963](docs/DATAWAREHOUSE_FINDINGS_2026-11-06_RUN_42186813963.md) records the first complete 15-case hosted run, including the source/harness commits, environment, stable-ID results, and limitations. The raw BenchmarkDotNet reports and environment manifest are retained in the [workflow artifact](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/runs/42186813963/artifacts/13488036995). This is exploratory single-run evidence, not a stable baseline.
+[DataWarehouse Benchmark Findings — run 47474000462](docs/DATAWAREHOUSE_FINDINGS_2026-12-05_RUN_47474000462.md) records the completed current-allocator run, including source/harness commits, runtime and hosted CPU environment, stable-ID measurements, memory accounting, interpretation limits, and next experiments. The [raw BenchmarkDotNet reports and environment manifest](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/runs/47474000462/artifacts/15913471160) are retained as a workflow artifact.
 
-**Historical-baseline qualification:** run `42186813963` measured DataWarehouse source commit `a019d006dbb2eb4cb525cd3977c9eafaf6eee616`, before the shared-region buddy allocator and shelf-growth implementation now present in the development source. Treat its access and bitmap measurements as historical microbenchmarks only; its lifecycle and allocation figures are not a performance baseline for the current allocator. The current harness pins source commit `8d6ca600f4854ec1fddc33a862d840c2846a9658`, which adds shelf-level logical payload and managed sidecar-array byte diagnostics, and includes the corrected by-reference payload mutation in the DataShelf write case. A new completed BenchmarkDotNet artifact for that current source/harness combination is still required before publishing current performance conclusions.
+Selected results from this single exploratory run:
+- DataShelf sequential read: **2.3607 ns**, versus dictionary read **2.7461 ns**.
+- DataShelf write + dirty/clean round trip: **8.3546 ns**, versus dictionary write **10.6997 ns**.
+- DataShelf allocate/free: **14.920 ns**; dictionary add/remove **7.417 ns**, but these operations do not have equivalent initialization, generation, or stale-handle semantics.
+- Dirty enumeration over 65,536 slots: **843.8 ns** at 0% dirty, **1.331 μs** at 1%, **25.177 μs** at 50%, and **49.632 μs** at 100%.
+
+These are workload-specific observations, not a universal database/dictionary comparison or a stable regression baseline. The report identifies sparse dirty enumeration as the next experiment: test a small hierarchical summary bitmap, spending a little more memory to avoid scanning empty bitmap words, and measure both mutation and enumeration costs before changing production code.
+
+The earlier [2026-11-06 findings](docs/DATAWAREHOUSE_FINDINGS_2026-11-06_RUN_42186813963.md) remain historical because they predate the shared-region allocator.
 
 ## Planned coverage—not results
 

@@ -11,6 +11,10 @@
 [![Last commit](https://img.shields.io/github/last-commit/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/development)](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/commits/development)
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/workflows/sith-policy.yml)
+
+**[Enter the Memory Systems Deck](https://trentbest.github.io/TheSingularityWorkshop.Benchmarks.DataWarehouse/)** — explore the DataWarehouse benchmark families through a diegetic instrumentation console.
+
+The experience is a catalog navigator, not live telemetry. Historical findings are explicitly qualified; current performance conclusions require fresh completed benchmark artifacts.
 **The performance laboratory for the Workshop's low-level DataWarehouse.**
 
 ## 00 Identity

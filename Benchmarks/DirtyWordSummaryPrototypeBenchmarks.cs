@@ -4,9 +4,8 @@ using BenchmarkDotNet.Attributes;
 namespace TheSingularityWorkshop.Benchmarks.DataWarehouse.Benchmarks;
 
 /// <summary>
-/// Experimental benchmark-only prototype: compare scanning every dirty bitmap word with
-/// a second-level bitmap that identifies which dirty words are non-empty.
-/// This does not change the production DataWarehouse implementation.
+/// Benchmark-only prototype: compare scanning every dirty bitmap word with a second-level
+/// bitmap that identifies non-empty dirty words. No production DataWarehouse code is changed.
 /// </summary>
 [MemoryDiagnoser]
 public class DirtyWordSummaryEnumerationBenchmarks
@@ -18,9 +17,13 @@ public class DirtyWordSummaryEnumerationBenchmarks
     [Params(0, 1, 10, 50, 90, 100)]
     public int DirtyPercent { get; set; }
 
+    [Params("UniformRandom", "ContiguousCluster")]
+    public string Distribution { get; set; } = "UniformRandom";
+
     private ulong[] _dirtyWords = null!;
     private ulong[] _summaryWords = null!;
     private int[] _destination = null!;
+    private int _expectedDirtyCount;
 
     [GlobalSetup]
     public void Setup()
@@ -29,16 +32,40 @@ public class DirtyWordSummaryEnumerationBenchmarks
         _summaryWords = new ulong[SummaryWordCount];
         _destination = new int[SlotCount];
 
-        var dirtyCount = SlotCount * DirtyPercent / 100;
-        for (var i = 0; i < dirtyCount; i++)
+        _expectedDirtyCount = SlotCount * DirtyPercent / 100;
+        if (Distribution == "ContiguousCluster")
         {
-            // Spread dirty slots across the full capacity so sparse cases exercise many
-            // distinct bitmap words instead of benefiting from a single contiguous cluster.
-            var slot = (int)((long)i * SlotCount / dirtyCount);
-            var wordIndex = slot >> 6;
-            _dirtyWords[wordIndex] |= 1UL << (slot & 63);
-            _summaryWords[wordIndex >> 6] |= 1UL << (wordIndex & 63);
+            var firstSlot = (SlotCount - _expectedDirtyCount) / 2;
+            for (var i = 0; i < _expectedDirtyCount; i++)
+                SetDirty(firstSlot + i);
         }
+        else
+        {
+            // Deterministic shuffle gives a reproducible, uniformly distributed set of
+            // distinct dirty slots rather than the old evenly spaced pattern.
+            var slots = Enumerable.Range(0, SlotCount).ToArray();
+            var random = new Random(0x5EED);
+            for (var i = slots.Length - 1; i > 0; i--)
+            {
+                var j = random.Next(i + 1);
+                (slots[i], slots[j]) = (slots[j], slots[i]);
+            }
+
+            for (var i = 0; i < _expectedDirtyCount; i++)
+                SetDirty(slots[i]);
+        }
+
+        var fullScanCount = ScanAllDirtyWords();
+        var summaryScanCount = ScanNonEmptyDirtyWords();
+        if (fullScanCount != _expectedDirtyCount || summaryScanCount != _expectedDirtyCount)
+            throw new InvalidOperationException("Dirty-word prototype enumerators disagree with the expected dirty-slot count.");
+    }
+
+    private void SetDirty(int slot)
+    {
+        var wordIndex = slot >> 6;
+        _dirtyWords[wordIndex] |= 1UL << (slot & 63);
+        _summaryWords[wordIndex >> 6] |= 1UL << (wordIndex & 63);
     }
 
     [Benchmark(Baseline = true, Description = "DWH-EXPERIMENT-SCAN-ALL-DIRTY-WORDS")]
@@ -93,9 +120,9 @@ public class DirtyWordSummaryEnumerationBenchmarks
 }
 
 /// <summary>
-/// Measures the mutation overhead of maintaining the summary when a dirty bitmap word
-/// changes between empty and non-empty. OtherDirtyBitsInWord controls whether the summary
-/// must actually transition or whether the word is already represented as non-empty.
+/// Measures the raw bitmap-transition cost of maintaining the summary when a dirty word
+/// changes between empty and non-empty. This is a primitive microbenchmark, not full DataShelf
+/// mutation cost; the production path also maintains counts and validates handles.
 /// </summary>
 [MemoryDiagnoser]
 public class DirtyWordSummaryMutationBenchmarks
@@ -113,10 +140,7 @@ public class DirtyWordSummaryMutationBenchmarks
         _summaryWords = new ulong[1];
 
         for (var bit = 1; bit <= OtherDirtyBitsInWord; bit++)
-        {
-            var mask = 1UL << bit;
-            _dirtyWords[0] |= mask;
-        }
+            _dirtyWords[0] |= 1UL << bit;
 
         if (_dirtyWords[0] != 0)
             _summaryWords[0] = 1;

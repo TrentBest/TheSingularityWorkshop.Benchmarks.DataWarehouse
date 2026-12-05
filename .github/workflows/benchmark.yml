@@ -25,7 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: TrentBest/TheSingularityWorkshop.DataWarehouse
-          ref: 3a53783488a8acb5ef69bcade9b407dfa3227fef
+          ref: 8d6ca600f4854ec1fddc33a862d840c2846a9658
           path: TheSingularityWorkshop.DataWarehouse
 
       - name: Set up .NET

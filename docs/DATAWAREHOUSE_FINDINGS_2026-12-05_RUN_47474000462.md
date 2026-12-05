@@ -1,7 +1,5 @@
 # DataWarehouse Benchmark Findings — run 47474000462
 
-<text></text>
-
 ## Evidence identity
 
 | Field | Value |

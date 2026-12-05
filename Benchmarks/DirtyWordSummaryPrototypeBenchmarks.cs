@@ -103,47 +103,46 @@ public class DirtyWordSummaryMutationBenchmarks
     [Params(0, 1, 31)]
     public int OtherDirtyBitsInWord { get; set; }
 
-    private ulong[] _baselineWords = null!;
+    private ulong[] _dirtyWords = null!;
     private ulong[] _summaryWords = null!;
 
     [GlobalSetup]
     public void Setup()
     {
-        _baselineWords = new ulong[1];
+        _dirtyWords = new ulong[1];
         _summaryWords = new ulong[1];
 
         for (var bit = 1; bit <= OtherDirtyBitsInWord; bit++)
         {
             var mask = 1UL << bit;
-            _baselineWords[0] |= mask;
-            _summaryWords[0] |= mask;
+            _dirtyWords[0] |= mask;
         }
 
-        if (_summaryWords[0] != 0)
+        if (_dirtyWords[0] != 0)
             _summaryWords[0] = 1;
     }
 
     [Benchmark(Baseline = true, Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR")]
     public ulong SetAndClearWithoutSummary()
     {
-        _baselineWords[0] |= 1UL;
-        _baselineWords[0] &= ~1UL;
-        return _baselineWords[0];
+        _dirtyWords[0] |= 1UL;
+        _dirtyWords[0] &= ~1UL;
+        return _dirtyWords[0];
     }
 
     [Benchmark(Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR-WITH-SUMMARY")]
     public ulong SetAndClearWithSummary()
     {
-        var previous = _summaryWords[0];
-        _summaryWords[0] = previous | 1UL;
+        var previous = _dirtyWords[0];
+        _dirtyWords[0] = previous | 1UL;
         if (previous == 0)
-            _summaryWords[0] |= 1UL << 63;
+            _summaryWords[0] |= 1UL;
 
-        var current = _summaryWords[0] & ~1UL;
-        _summaryWords[0] = current;
-        if ((current & ~(1UL << 63)) == 0)
-            _summaryWords[0] &= ~(1UL << 63);
+        var current = _dirtyWords[0] & ~1UL;
+        _dirtyWords[0] = current;
+        if (current == 0)
+            _summaryWords[0] &= ~1UL;
 
-        return _summaryWords[0];
+        return _dirtyWords[0];
     }
 }

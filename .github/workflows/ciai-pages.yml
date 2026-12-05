@@ -19,12 +19,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    name: Validate and deploy the experience
+  build-and-package:
+    name: Validate and package the experience
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout development source
         uses: actions/checkout@v4
@@ -41,6 +38,11 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
-      - name: Deploy Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+
+  deploy:
+    name: Deploy through CiAi
+    needs: build-and-package
+    permissions:
+      pages: write
+      id-token: write
+    uses: TrentBest/TheSingularityWorkshop.CiAi/.github/workflows/deploy-pages.yml@5083c452b555d7645dd0c8ab01d76008026da436

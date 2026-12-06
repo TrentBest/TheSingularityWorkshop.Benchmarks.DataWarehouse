@@ -12,6 +12,15 @@
 
 [![Sith Policy](assets/sith-policy.svg)](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/workflows/sith-policy.yml)
 
+## Branch policy
+
+This repository follows the two-branch Sith policy:
+
+- **`development`** is the active integration branch for current source, dependency integration, builds, tests, and documentation.
+- **`master`** is the release-aligned branch and preserves the last published/released state. It is not the place for ongoing development work.
+
+Keep routine changes on `development`. Promotion to `master`, package publication, and external releases are separate governed actions. Site deployment, where configured, follows this repository's explicit workflow and does not change the roles of the two branches.
+
 **[Enter the Memory Systems Deck](https://trentbest.github.io/TheSingularityWorkshop.Benchmarks.DataWarehouse/)** — explore the DataWarehouse benchmark families through a diegetic instrumentation console.
 
 The experience is a catalog navigator, not live telemetry. The latest completed run is documented with source/harness provenance and explicit limitations; performance conclusions remain workload-specific.

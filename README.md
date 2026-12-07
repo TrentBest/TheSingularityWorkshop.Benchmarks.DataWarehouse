@@ -124,9 +124,9 @@ The project references the sibling source checkout intentionally while the libra
 
 The access suite uses 65,536 pre-created records and cycles through them sequentially. Setup and teardown are outside the measured operations. For the DataShelf write case, each timed invocation writes through the validated handle (setting the dirty bit) and then marks it clean again. This deliberately measures the full dirty-bit transition round trip plus the record mutation, not an isolated pointer write. Read and write comparisons use separate lower-bound controls; they are not claimed to be semantically identical implementations.
 
-## Latest measured findings
+## Last completed measured findings — historical source revision
 
-[DataWarehouse Benchmark Findings — run 47474000462](docs/DATAWAREHOUSE_FINDINGS_2026-12-05_RUN_47474000462.md) records the completed current-allocator run, including source/harness commits, runtime and hosted CPU environment, stable-ID measurements, memory accounting, interpretation limits, and next experiments. The [raw BenchmarkDotNet reports and environment manifest](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/runs/47474000462/artifacts/15913471160) are retained as a workflow artifact.
+[DataWarehouse Benchmark Findings — run 47474000462](docs/DATAWAREHOUSE_FINDINGS_2026-12-05_RUN_47474000462.md) records the completed shared-region allocator run against DataWarehouse source `8d6ca600f4854ec1fddc33a862d840c2846a9658`, including source/harness commits, runtime and hosted CPU environment, stable-ID measurements, memory accounting, interpretation limits, and next experiments. A new current-source run is queued at [workflow run 47722467513](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/runs/47722467513), pinned to DataWarehouse development revision `53d18f33321ffbb6b0e3457e1c39c244ca4e6a71`. The [raw BenchmarkDotNet reports and environment manifest](https://github.com/TrentBest/TheSingularityWorkshop.Benchmarks.DataWarehouse/actions/runs/47474000462/artifacts/15913471160) are retained as a workflow artifact.
 
 Selected results from this single exploratory run:
 - DataShelf sequential read: **2.3607 ns**, versus dictionary read **2.7461 ns**.

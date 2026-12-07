@@ -86,6 +86,7 @@ public class AccessReadBenchmarks
 public class AccessWriteBenchmarks
 {
     private const int RecordCount = 65_536;
+    private const int BatchSize = 4096;
     private Payload[] _array = null!;
     private Dictionary<int, Payload> _dictionary = null!;
     private Warehouse _warehouse = null!;

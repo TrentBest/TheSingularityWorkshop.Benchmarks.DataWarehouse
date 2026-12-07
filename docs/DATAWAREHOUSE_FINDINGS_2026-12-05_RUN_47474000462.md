@@ -18,6 +18,10 @@ This is the first completed run of the corrected harness against the shared-regi
 
 These are exploratory measurements from one hosted run, not a stable regression baseline. Hosted VM scheduling, CPU frequency, virtualization, runtime/JIT changes, and benchmark noise can affect results. Re-run before making release-level claims.
 
+## Current-source applicability
+
+This report is an immutable record of measurements against DataWarehouse source commit `8d6ca600f4854ec1fddc33a862d840c2846a9658`. Subsequent development added an early return in `DataShelf.CopyDirtySlots` when the destination is empty or `DirtyCount == 0`, with a dedicated regression test. The **0%-dirty enumeration measurement above does not represent that newer production path**. Treat every result in this report as historical evidence for its exact source/harness/environment tuple, not as a current-head baseline. The benchmark workflow has been advanced to DataWarehouse development revision `53d18f33321ffbb6b0e3457e1c39c244ca4e6a71`; its new run must complete and its raw artifact be reviewed before updating current performance conclusions.
+
 ## Selected measurements
 
 ### Access

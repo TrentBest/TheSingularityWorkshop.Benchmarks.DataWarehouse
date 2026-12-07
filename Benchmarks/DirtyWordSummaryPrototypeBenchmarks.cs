@@ -13,6 +13,7 @@ public class DirtyWordSummaryEnumerationBenchmarks
     private const int SlotCount = 65_536;
     private const int DirtyWordCount = SlotCount / 64;
     private const int SummaryWordCount = (DirtyWordCount + 63) / 64;
+    private const int BatchSize = 32;
 
     [Params(0, 1, 10, 50, 90, 100)]
     public int DirtyPercent { get; set; }
@@ -55,8 +56,8 @@ public class DirtyWordSummaryEnumerationBenchmarks
                 SetDirty(slots[i]);
         }
 
-        var fullScanCount = ScanAllDirtyWords();
-        var summaryScanCount = ScanNonEmptyDirtyWords();
+        var fullScanCount = ScanAllDirtyWordsOnce();
+        var summaryScanCount = ScanNonEmptyDirtyWordsOnce();
         if (fullScanCount != _expectedDirtyCount || summaryScanCount != _expectedDirtyCount)
             throw new InvalidOperationException("Dirty-word prototype enumerators disagree with the expected dirty-slot count.");
     }
@@ -68,8 +69,16 @@ public class DirtyWordSummaryEnumerationBenchmarks
         _summaryWords[wordIndex >> 6] |= 1UL << (wordIndex & 63);
     }
 
-    [Benchmark(Baseline = true, Description = "DWH-EXPERIMENT-SCAN-ALL-DIRTY-WORDS")]
+    [Benchmark(Baseline = true, OperationsPerInvoke = BatchSize, Description = "DWH-EXPERIMENT-SCAN-ALL-DIRTY-WORDS")]
     public int ScanAllDirtyWords()
+    {
+        var totalWritten = 0;
+        for (var i = 0; i < BatchSize; i++)
+            totalWritten += ScanAllDirtyWordsOnce();
+        return totalWritten;
+    }
+
+    private int ScanAllDirtyWordsOnce()
     {
         var written = 0;
         for (var wordIndex = 0; wordIndex < _dirtyWords.Length && written < _destination.Length; wordIndex++)
@@ -86,8 +95,16 @@ public class DirtyWordSummaryEnumerationBenchmarks
         return written;
     }
 
-    [Benchmark(Description = "DWH-EXPERIMENT-SCAN-NONEMPTY-WORD-SUMMARY")]
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-EXPERIMENT-SCAN-NONEMPTY-WORD-SUMMARY")]
     public int ScanNonEmptyDirtyWords()
+    {
+        var totalWritten = 0;
+        for (var i = 0; i < BatchSize; i++)
+            totalWritten += ScanNonEmptyDirtyWordsOnce();
+        return totalWritten;
+    }
+
+    private int ScanNonEmptyDirtyWordsOnce()
     {
         var written = 0;
         for (var summaryIndex = 0; summaryIndex < _summaryWords.Length && written < _destination.Length; summaryIndex++)

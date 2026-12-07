@@ -12,6 +12,7 @@ namespace TheSingularityWorkshop.Benchmarks.DataWarehouse.Benchmarks;
 public class TrackingQueryBenchmarks
 {
     private const int RecordCount = 65_536;
+    private const int BatchSize = 4096;
     private Warehouse _warehouse = null!;
     private DataShelf<int> _shelf = null!;
     private DataHandle[] _handles = null!;
@@ -36,22 +37,45 @@ public class TrackingQueryBenchmarks
             _shelf.MarkClean(_handles[i]);
     }
 
-    [Benchmark(Description = "DWH-TRACKING-IS-ALIVE")]
-    public bool IsAliveValidHandle() => _shelf.IsAlive(NextHandle());
-
-    [Benchmark(Description = "DWH-TRACKING-IS-DIRTY")]
-    public bool IsDirtyCleanHandle() => _shelf.IsDirty(NextHandle());
-
-    [Benchmark(Description = "DWH-TRACKING-TRY-GET-HANDLE")]
-    public bool TryGetCurrentHandle() => _shelf.TryGetHandle(NextHandle().Slot, out _);
-
-    [Benchmark(Description = "DWH-TRACKING-DIRTY-ROUNDTRIP")]
-    public bool MarkCleanAndRedirty()
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-TRACKING-IS-ALIVE")]
+    public int IsAliveValidHandle()
     {
-        var handle = NextHandle();
-        var value = _shelf.Read(handle);
-        _shelf.GetRef(handle) = value;
-        return _shelf.MarkClean(handle);
+        var matches = 0;
+        for (var i = 0; i < BatchSize; i++)
+            if (_shelf.IsAlive(NextHandle())) matches++;
+        return matches;
+    }
+
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-TRACKING-IS-DIRTY")]
+    public int IsDirtyCleanHandle()
+    {
+        var matches = 0;
+        for (var i = 0; i < BatchSize; i++)
+            if (_shelf.IsDirty(NextHandle())) matches++;
+        return matches;
+    }
+
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-TRACKING-TRY-GET-HANDLE")]
+    public int TryGetCurrentHandle()
+    {
+        var matches = 0;
+        for (var i = 0; i < BatchSize; i++)
+            if (_shelf.TryGetHandle(NextHandle().Slot, out _)) matches++;
+        return matches;
+    }
+
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-TRACKING-DIRTY-ROUNDTRIP")]
+    public int MarkCleanAndRedirty()
+    {
+        var acknowledged = 0;
+        for (var i = 0; i < BatchSize; i++)
+        {
+            var handle = NextHandle();
+            var value = _shelf.Read(handle);
+            _shelf.GetRef(handle) = value;
+            if (_shelf.MarkClean(handle)) acknowledged++;
+        }
+        return acknowledged;
     }
 
     [GlobalCleanup]
@@ -73,6 +97,7 @@ public class TrackingQueryBenchmarks
 public class DirtyEnumerationBenchmarks
 {
     private const int RecordCount = 65_536;
+    private const int BatchSize = 64;
     private Warehouse _warehouse = null!;
     private DataShelf<int> _shelf = null!;
     private int[] _destination = null!;
@@ -100,8 +125,14 @@ public class DirtyEnumerationBenchmarks
             _shelf.MarkClean(handles[i]);
     }
 
-    [Benchmark(Description = "DWH-TRACKING-COPY-DIRTY-SLOTS")]
-    public int CopyDirtySlots() => _shelf.CopyDirtySlots(_destination);
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-TRACKING-COPY-DIRTY-SLOTS")]
+    public int CopyDirtySlots()
+    {
+        var totalCopied = 0;
+        for (var i = 0; i < BatchSize; i++)
+            totalCopied += _shelf.CopyDirtySlots(_destination);
+        return totalCopied;
+    }
 
     [GlobalCleanup]
     public void Cleanup() => _warehouse.Dispose();

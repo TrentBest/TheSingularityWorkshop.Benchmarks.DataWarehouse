@@ -8,6 +8,7 @@ namespace TheSingularityWorkshop.Benchmarks.DataWarehouse.Benchmarks;
 public class AccessReadBenchmarks
 {
     private const int RecordCount = 65_536;
+    private const int BatchSize = 4096;
     private Payload[] _array = null!;
     private Dictionary<int, Payload> _dictionary = null!;
     private Warehouse _warehouse = null!;
@@ -36,25 +37,31 @@ public class AccessReadBenchmarks
         }
     }
 
-    [Benchmark(Baseline = true, Description = "DWH-ACCESS-READ-ARRAY")]
+    [Benchmark(Baseline = true, OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-READ-ARRAY")]
     public long ArrayRead()
     {
-        var index = NextIndex();
-        return _array[index].A;
+        long checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+            checksum += _array[NextIndex()].A;
+        return checksum;
     }
 
-    [Benchmark(Description = "DWH-ACCESS-READ-DICTIONARY")]
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-READ-DICTIONARY")]
     public long DictionaryRead()
     {
-        var index = NextIndex();
-        return _dictionary[index].A;
+        long checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+            checksum += _dictionary[NextIndex()].A;
+        return checksum;
     }
 
-    [Benchmark(Description = "DWH-ACCESS-READ-DATASHELF")]
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-READ-DATASHELF")]
     public long DataShelfRead()
     {
-        var index = NextIndex();
-        return _shelf.Read(_handles[index]).A;
+        long checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+            checksum += _shelf.Read(_handles[NextIndex()]).A;
+        return checksum;
     }
 
     [GlobalCleanup]
@@ -108,33 +115,44 @@ public class AccessWriteBenchmarks
     }
 
     // Return the written value so the benchmark harness must observe the result.
-    [Benchmark(Baseline = true, Description = "DWH-ACCESS-WRITE-ARRAY")]
+    [Benchmark(Baseline = true, OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-WRITE-ARRAY")]
     public int ArrayWrite()
     {
-        var index = NextIndex();
-        return ++_array[index].State;
+        var checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+            checksum += ++_array[NextIndex()].State;
+        return checksum;
     }
 
-    [Benchmark(Description = "DWH-ACCESS-WRITE-DICTIONARY")]
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-WRITE-DICTIONARY")]
     public int DictionaryWrite()
     {
-        var index = NextIndex();
-        var value = _dictionary[index];
-        value.State++;
-        _dictionary[index] = value;
-        return value.State;
+        var checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+        {
+            var index = NextIndex();
+            var value = _dictionary[index];
+            value.State++;
+            _dictionary[index] = value;
+            checksum += value.State;
+        }
+        return checksum;
     }
 
-    [Benchmark(Description = "DWH-ACCESS-WRITE-DATASHELF-DIRTY-ROUNDTRIP")]
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-ACCESS-WRITE-DATASHELF-DIRTY-ROUNDTRIP")]
     public int DataShelfWrite()
     {
-        var index = NextIndex();
-        var handle = _handles[index];
-        _shelf.GetRef(handle).State++;
-        var result = _shelf.Read(handle).State;
-        // Reset dirty state so each subsequent visit measures the same round trip.
-        _shelf.MarkClean(handle);
-        return result;
+        var checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+        {
+            var handle = _handles[NextIndex()];
+            _shelf.GetRef(handle).State++;
+            var result = _shelf.Read(handle).State;
+            // Reset dirty state so each subsequent visit measures the same round trip.
+            _shelf.MarkClean(handle);
+            checksum += result;
+        }
+        return checksum;
     }
 
     [GlobalCleanup]

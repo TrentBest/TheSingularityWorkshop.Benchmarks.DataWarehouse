@@ -127,6 +127,7 @@ public class DirtyWordSummaryEnumerationBenchmarks
 [MemoryDiagnoser]
 public class DirtyWordSummaryMutationBenchmarks
 {
+    private const int BatchSize = 4096;
     [Params(0, 1, 31)]
     public int OtherDirtyBitsInWord { get; set; }
 
@@ -146,27 +147,36 @@ public class DirtyWordSummaryMutationBenchmarks
             _summaryWords[0] = 1;
     }
 
-    [Benchmark(Baseline = true, Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR")]
-    public ulong SetAndClearWithoutSummary()
+    [Benchmark(Baseline = true, OperationsPerInvoke = BatchSize, Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR")]
+    public int SetAndClearWithoutSummary()
     {
-        _dirtyWords[0] |= 1UL;
-        _dirtyWords[0] &= ~1UL;
-        return _dirtyWords[0];
+        var checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+        {
+            _dirtyWords[0] |= 1UL;
+            checksum += (int)(_dirtyWords[0] & 1UL);
+            _dirtyWords[0] &= ~1UL;
+        }
+        return checksum;
     }
 
-    [Benchmark(Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR-WITH-SUMMARY")]
-    public ulong SetAndClearWithSummary()
+    [Benchmark(OperationsPerInvoke = BatchSize, Description = "DWH-EXPERIMENT-DIRTY-WORD-SET-CLEAR-WITH-SUMMARY")]
+    public int SetAndClearWithSummary()
     {
-        var previous = _dirtyWords[0];
-        _dirtyWords[0] = previous | 1UL;
-        if (previous == 0)
-            _summaryWords[0] |= 1UL;
+        var checksum = 0;
+        for (var i = 0; i < BatchSize; i++)
+        {
+            var previous = _dirtyWords[0];
+            _dirtyWords[0] = previous | 1UL;
+            if (previous == 0)
+                _summaryWords[0] |= 1UL;
 
-        var current = _dirtyWords[0] & ~1UL;
-        _dirtyWords[0] = current;
-        if (current == 0)
-            _summaryWords[0] &= ~1UL;
-
-        return _dirtyWords[0];
+            checksum += (int)(_dirtyWords[0] & 1UL);
+            var current = _dirtyWords[0] & ~1UL;
+            _dirtyWords[0] = current;
+            if (current == 0)
+                _summaryWords[0] &= ~1UL;
+        }
+        return checksum;
     }
 }
